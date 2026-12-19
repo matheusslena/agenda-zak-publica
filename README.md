@@ -1,4 +1,22 @@
-# Painel de hoje
+# Agenda Zak
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![Django](https://img.shields.io/badge/Django_5-092E20?logo=django&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) ![Cryptography](https://img.shields.io/badge/Fernet_%2B_scrypt-ff7a00) ![Anthropic](https://img.shields.io/badge/IA-Claude_API-191919?logo=anthropic&logoColor=white)
+
+Agenda pessoal e de trabalho com visual HUD: as tarefas do dia aparecem como neurônios ligados a um núcleo, os textos ficam cifrados por senha e o Zak, um assistente de IA, cria e edita tarefas por conversa.
+
+![Painel de hoje: tarefas ligadas ao núcleo por sinapses, separadas em atrasadas, para hoje e com pendências](docs/painel.png)
+
+![Zak criando uma tarefa por conversa, ao lado da gaveta de detalhes de uma tarefa](docs/zak-e-detalhes.png)
+
+## Destaques
+
+- **Painel "cérebro":** cartões arrastáveis ligados ao núcleo, que mostra o % resolvido do dia; a posição de cada cartão fica salva.
+- **Duas agendas cifradas:** Trabalho e Pessoal, cada uma com senha própria; títulos, passos e pendências ficam cifrados no banco (Fernet com chave embrulhada por scrypt).
+- **Zak, o assistente:** cria, edita e consulta tarefas em linguagem natural; placas, IMEIs, CPF/CNPJ, e-mails, telefones e valores são trocados por códigos antes de ir para a API.
+- **Rotinas e procedimentos:** tarefas recorrentes com RRULE (RFC 5545) e playbooks com passo a passo e dicas.
+- **Testes:** `python manage.py test painel`.
+
+## Painel de hoje
 
 Agenda de trabalho com visual HUD laranja: ao abrir, mostra num "cérebro" (núcleo central + tarefas como neurônios ligados por sinapses) o que está atrasado, o que é para hoje, o que ficou com pendências e o que já foi resolvido. Os cartões podem ser arrastados para qualquer lugar; o passo a passo, as dicas e as pendências de cada tarefa abrem numa gaveta lateral.
 

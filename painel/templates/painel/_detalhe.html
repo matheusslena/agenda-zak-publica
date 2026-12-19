@@ -1,0 +1,111 @@
+{% if t.playbook.resumo %}<p class="resumo-playbook">{{ t.playbook.resumo }}</p>{% endif %}
+
+{% if t.dicas %}
+<ul class="dicas">
+  {% for d in t.dicas %}<li class="dica dica-{{ d.tipo }}">{{ d.texto }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if t.descricao %}
+<h3 class="subtitulo">Descrição</h3>
+<p class="descricao-texto">{{ t.descricao|linebreaksbr }}</p>
+{% endif %}
+
+<h3 class="subtitulo">Tópicos {% if t.itens %}<span class="progresso-passos">{{ t.resumo_itens }}</span>{% endif %}</h3>
+{% if t.itens %}
+<ol class="passos itens">
+  {% for i in t.itens %}
+  <li class="{% if i.feito %}feito{% endif %}">
+    <form method="post" action="{% url 'item_alternar' t.pk forloop.counter0 %}" data-hud class="item-marca">
+      {% csrf_token %}
+      <button class="passo-btn" type="submit" aria-pressed="{{ i.feito|yesno:'true,false' }}" aria-label="{% if i.feito %}Desmarcar{% else %}Marcar{% endif %} {{ i.texto }}">
+        <span class="caixa" aria-hidden="true"></span>
+      </button>
+    </form>
+    <form method="post" action="{% url 'item_editar' t.pk forloop.counter0 %}" data-hud class="item-edita">
+      {% csrf_token %}
+      <input class="item-texto" name="texto" type="text" maxlength="160" value="{{ i.texto }}" aria-label="Texto do item" data-item-texto>
+    </form>
+    <form method="post" action="{% url 'item_remover' t.pk forloop.counter0 %}" data-hud>{% csrf_token %}<button class="item-x" type="submit" aria-label="Remover {{ i.texto }}" title="Remover">×</button></form>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+<form class="item-novo" method="post" action="{% url 'item_adicionar' t.pk %}" data-hud>
+  {% csrf_token %}
+  <input name="texto" type="text" maxlength="160" required placeholder="Adicionar tópico" aria-label="Adicionar tópico">
+  <button class="btn btn-pequeno" type="submit">Adicionar</button>
+</form>
+
+<details class="editar-detalhes">
+  <summary class="subtitulo">Editar tarefa</summary>
+  <form method="post" action="{% url 'tarefa_editar' t.pk %}" data-hud>
+    {% csrf_token %}
+    <label>Título <input type="text" name="titulo" maxlength="200" required value="{{ t.titulo }}"></label>
+    <label>Data <input type="date" name="data" value="{{ t.data|date:'Y-m-d' }}" required></label>
+    <label>Até (tarefa de vários dias, opcional) <input type="date" name="data_fim" value="{{ t.data_fim|date:'Y-m-d' }}"></label>
+    <label>Horário de vencimento <input type="time" name="hora" value="{{ t.hora|time:'H:i' }}"></label>
+    <label>Local <input type="text" name="local" maxlength="200" value="{{ t.local }}"></label>
+    <label>Descrição <textarea name="descricao" rows="4" maxlength="4000">{{ t.descricao }}</textarea></label>
+    <button class="btn btn-pequeno" type="submit">Salvar</button>
+  </form>
+</details>
+
+<p class="link-registro"><a href="{% url 'registro' agenda.slug %}?tarefa={{ t.pk }}">Ver registro de alterações desta tarefa</a></p>
+
+<details class="excluir-tarefa">
+  <summary class="subtitulo subtitulo-perigo">Excluir tarefa</summary>
+  <form method="post" action="{% url 'tarefa_excluir' t.pk %}" data-hud>
+    {% csrf_token %}
+    <p class="aviso-perigo">Isso apaga a tarefa, seus tópicos, pendências e histórico. Não dá para desfazer.</p>
+    <button class="btn btn-pequeno btn-perigo" type="submit">Excluir definitivamente</button>
+  </form>
+</details>
+
+{% if t.passos %}
+<h3 class="subtitulo">Passo a passo <span class="progresso-passos">{{ t.resumo_passos }}</span></h3>
+<ol class="passos">
+  {% for p in t.passos_com_estado %}
+  <li class="{% if p.feito %}feito{% endif %}">
+    <form method="post" action="{% url 'passo_alternar' t.pk p.indice %}" data-hud>
+      {% csrf_token %}
+      <button class="passo-btn" type="submit" aria-pressed="{{ p.feito|yesno:'true,false' }}">
+        <span class="caixa" aria-hidden="true"></span>
+        <span class="passo-texto">{{ p.texto }}</span>
+      </button>
+    </form>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<h3 class="subtitulo">Pendências</h3>
+{% if t.pendencias_abertas or t.pendencias_resolvidas %}
+<ul class="pendencias">
+  {% for p in t.pendencias_abertas %}
+  <li class="pendencia{% if p.prazo and p.prazo < hoje %} vencida{% endif %}">
+    <div>
+      <span class="pendencia-texto">{{ p.descricao }}</span>
+      <span class="pendencia-meta">
+        {% if p.responsavel %}<span>{{ p.responsavel }}</span>{% endif %}
+        {% if p.prazo %}<span>até {{ p.prazo|date:"d/m" }}{% if p.prazo < hoje %}, vencida{% endif %}</span>{% endif %}
+      </span>
+    </div>
+    <form method="post" action="{% url 'pendencia_resolver' p.pk %}" data-hud>{% csrf_token %}<button class="btn btn-pequeno" type="submit">Resolver</button></form>
+  </li>
+  {% endfor %}
+  {% for p in t.pendencias_resolvidas %}
+  <li class="pendencia resolvida"><span class="pendencia-texto">{{ p.descricao }}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="vazio">Nada pendente nesta tarefa.</p>
+{% endif %}
+
+<form class="pendencia-nova" method="post" action="{% url 'pendencia_nova' t.pk %}" data-hud>
+  {% csrf_token %}
+  <input name="descricao" type="text" maxlength="240" required placeholder="O que ficou faltando?" aria-label="O que ficou faltando">
+  <input name="responsavel" type="text" maxlength="80" placeholder="Responsável" aria-label="Responsável">
+  <input name="prazo" type="date" aria-label="Prazo">
+  <button class="btn btn-pequeno" type="submit">Registrar pendência</button>
+</form>

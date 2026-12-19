@@ -1,0 +1,42 @@
+<article class="cartao cartao--{{ t.status }}{% if t.atraso %} cartao--atrasada{% endif %}"
+         data-key="t{{ t.pk }}" data-posicao-url="{% url 'tarefa_posicao' t.pk %}"
+         data-mesclar-url="{% url 'tarefa_mesclar' t.pk %}"
+         style="left:calc(50% + {{ t.esq }}px);top:calc(var(--ny) + {{ t.rel }}px)">
+  <div class="cartao-alca" tabindex="0" role="button" aria-roledescription="cartão móvel" aria-label="{{ t.titulo }}">
+    <span class="grip" aria-hidden="true"></span>
+    <h3 class="cartao-titulo">{{ t.titulo }}</h3>
+  </div>
+  <p class="cartao-meta">
+    {% if t.atraso %}<span class="selo selo-alerta">atrasada há {{ t.atraso }} dia{{ t.atraso|pluralize }}</span>{% endif %}
+    {% if t.status == "parcial" %}<span class="selo selo-amarelo">{{ t.pendencias_abertas|length }} pendência{{ t.pendencias_abertas|length|pluralize }}</span>{% endif %}
+    {% if t.data_fim %}<span title="Tarefa de período">até {{ t.data_fim|date:"d/m" }}{% if t.hora %} {{ t.hora|time:"H:i" }}{% endif %}</span>
+    {% elif t.hora %}<span>{{ t.hora|time:"H:i" }}</span>{% endif %}
+    {% if t.venceu and not t.atraso %}<span class="selo selo-alerta">venceu</span>{% endif %}
+    {% if t.local %}<span class="corta" title="{{ t.local }}">Local: {{ t.local }}</span>{% endif %}
+    {% if t.itens %}<span>{{ t.resumo_itens }} itens</span>{% endif %}
+    {% if t.playbook %}<span class="corta">{{ t.playbook.titulo }}</span>{% endif %}
+  </p>
+  {% if t.fundidas_lista %}
+  <ul class="fundidas" aria-label="Tarefas mescladas neste cartão">
+    {% for f in t.fundidas_lista|slice:":2" %}
+    <li class="fundida" data-fundida="{{ f.pk }}" data-separar-url="{% url 'tarefa_separar' f.pk %}" title="Arraste para fora do cartão para separar">
+      <span class="grip" aria-hidden="true"></span><span class="corta">{{ f.titulo }}</span>
+    </li>
+    {% endfor %}
+    {% if t.fundidas_extra %}<li class="fundida-mais" title="Veja todas nos detalhes">+{{ t.fundidas_extra }}</li>{% endif %}
+  </ul>
+  {% endif %}
+  {% if t.passos %}
+  <div class="barra-passos" role="img" aria-label="{{ t.resumo_passos }} passos concluídos"><span style="width:{{ t.percentual_passos }}%"></span></div>
+  {% endif %}
+  <div class="cartao-rodape">
+    {% include "painel/_acoes.html" %}
+    <form method="post" action="{% url 'tarefa_excluir' t.pk %}" data-hud data-confirmar="Excluir?" class="cartao-lixo">{% csrf_token %}
+      <button class="lixeira" type="submit" title="Excluir tarefa" aria-label="Excluir tarefa {{ t.titulo }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="lixeira-texto">Excluir?</span>
+      </button>
+    </form>
+    <button class="btn btn-pequeno btn-fantasma abrir" type="button" data-abrir="t{{ t.pk }}" title="Abrir (ou dê dois cliques no cartão)">Abrir</button>
+  </div>
+</article>

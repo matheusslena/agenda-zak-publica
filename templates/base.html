@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Painel de hoje{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'painel/icone.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'painel/hud.css' %}?v={{ versao_estatica }}">
+</head>
+<body class="boot"{% block bodyattrs %}{% endblock %}>
+  <div class="malha" aria-hidden="true"></div>
+  <div class="pagina">
+    {% block conteudo %}{% endblock %}
+  </div>
+  <script src="{% static 'painel/hud.js' %}?v={{ versao_estatica }}" defer></script>
+</body>
+</html>

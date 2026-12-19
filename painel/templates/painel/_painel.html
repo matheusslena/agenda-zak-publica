@@ -1,0 +1,169 @@
+<section class="radar painel" aria-label="Resumo do dia">
+  <button type="button" class="radar-alternar" data-radar aria-expanded="false" aria-controls="radar-corpo">
+    <span>Status</span><span class="contagem">{{ resumo.percentual }}%</span><span class="radar-seta" aria-hidden="true"></span>
+  </button>
+  <div id="radar-corpo" class="radar-corpo">
+  <ul class="legenda">
+    {% for s in resumo.segmentos %}
+    <li class="leg-{{ s.chave }}"><span class="ponto" aria-hidden="true"></span><span>{{ s.rotulo }}</span><b>{{ s.n }}</b></li>
+    {% endfor %}
+  </ul>
+  <details class="radar-prazos">
+    <summary class="subtitulo">Prazos das pendências <span class="contagem">{{ prazos|length }}</span></summary>
+    {% if prazos %}
+    <ul class="prazos">
+      {% for i in prazos %}
+      <li class="{% if i.vencida %}vencida{% endif %}">
+        <span class="prazo-texto">{{ i.pendencia.descricao }}</span>
+        <span class="prazo-quando">{{ i.rotulo }}{% if i.pendencia.responsavel %}, {{ i.pendencia.responsavel }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="vazio">Nenhuma pendência com prazo.</p>
+    {% endif %}
+  </details>
+  <details class="radar-prazos">
+    <summary class="subtitulo">Próximos dias <span class="contagem">{{ proximos|length }}</span></summary>
+    {% if proximos %}
+    <ul class="prazos proximos">
+      {% for g in proximos %}
+      <li>
+        <a class="prazo-texto" href="?data={{ g.data|date:'Y-m-d' }}">{{ g.data|date:"D, d/m" }}</a>
+        <span class="prazo-quando">{{ g.titulos|join:" · " }}{% if g.extra %} · +{{ g.extra }}{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="vazio">Nada agendado para os próximos dias.</p>
+    {% endif %}
+  </details>
+  </div>
+</section>
+
+{% if erro %}<p class="banner banner-erro" role="alert" data-some>{{ erro }}</p>{% endif %}
+{% if aviso %}<p class="banner banner-aviso" role="status" data-some>{{ aviso }}</p>{% endif %}
+
+<div class="barra">
+  <form class="barra-nova" method="post" action="{% url 'tarefa_nova' agenda.slug %}" data-hud>
+    {% csrf_token %}
+    <label for="nova-titulo" class="barra-rotulo">Nova tarefa</label>
+    <input id="nova-titulo" name="titulo" type="text" maxlength="160" required placeholder="O que precisa ser feito? (tecle n)">
+    {{ form_tarefa.playbook }}
+    <details class="barra-mais">
+      <summary class="btn btn-fantasma" title="Data, horário, local e descrição">Detalhes</summary>
+      <div class="barra-mais-painel">
+        <label>Data {{ form_tarefa.data }}</label>
+        <label>Horário (vencimento) {{ form_tarefa.hora }}</label>
+        <label title="Tarefa de vários dias: aparece em cada dia até esta data">Até (vários dias) {{ form_tarefa.data_fim }}</label>
+        <label>Repetir {{ form_tarefa.repetir }}</label>
+        <label class="largo">Repetir até (opcional) {{ form_tarefa.repetir_ate }}</label>
+        <label class="largo">Local {{ form_tarefa.local }}</label>
+        <label class="largo">Descrição <small class="vazio">escreva tudo junto: listas viram tópicos sozinhas</small>
+          <textarea name="descricao" rows="4" maxlength="4000" placeholder="Ex.: preciso comprar sabonete, pilha, comida e lâmpadas"></textarea>
+        </label>
+      </div>
+    </details>
+    <button class="btn btn-principal" type="submit">Adicionar</button>
+  </form>
+  <form method="post" action="{% url 'reorganizar' agenda.slug %}" data-hud>
+    {% csrf_token %}
+    <button class="btn btn-fantasma" type="submit" title="Devolve cada cartão ao seu setor">Reorganizar</button>
+  </form>
+</div>
+<p class="dica-atalho">Arraste pelo título · solte sobre outro cartão para mesclar, arraste a etiqueta para fora para separar · dois cliques abrem · linha cheia: núcleo · tracejada: mesmo procedimento · pontilhada: mesmo responsável.</p>
+
+<div class="mesa-area painel">
+  <div class="mesa-rolagem">
+    <div id="mesa" class="mesa" data-dia="{{ dia|date:'Y-m-d' }}" data-nucleo-y="{{ nucleo_y }}"
+         style="height:{{ mesa_altura }}px;min-width:{{ mesa_largura }}px;--ny:{{ nucleo_y }}px">
+      {% csrf_token %}
+
+      <svg class="sinapses" aria-hidden="true" focusable="false">
+        {% for l in ligacoes %}
+        <path class="sinapse sinapse-rel sinapse-{{ l.tipo }}" data-a="t{{ l.a }}" data-b="t{{ l.b }}"><title>{{ l.rotulo }}</title></path>
+        {% endfor %}
+        {% for t in todas %}
+        <path class="sinapse sinapse-nucleo sinapse--{{ t.status }}{% if t.atraso %} sinapse--atrasada{% endif %}" data-card="t{{ t.pk }}"/>
+        {% if t.fluxo %}<path class="sinapse-fluxo sinapse--{{ t.status }}{% if t.atraso %} sinapse--atrasada{% endif %}" data-card="t{{ t.pk }}"/>{% endif %}
+        <circle class="terminal sinapse--{{ t.status }}{% if t.atraso %} sinapse--atrasada{% endif %}" data-terminal="t{{ t.pk }}" r="3.5"/>
+        {% endfor %}
+      </svg>
+
+      <div class="nucleo" role="img" aria-label="Núcleo: {{ resumo.percentual }}% das tarefas resolvidas">
+        <div class="nucleo-halo" aria-hidden="true"></div>
+        <div class="anel">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="anel-orbita" cx="70" cy="70" r="64"/>
+            <g transform="rotate(-90 70 70)">
+              <circle class="anel-trilho" cx="70" cy="70" r="52" pathLength="100"/>
+              {% for s in resumo.segmentos %}{% if s.n %}
+              <circle class="anel-seg anel-{{ s.chave }}" cx="70" cy="70" r="52" pathLength="100"
+                      stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}"/>
+              {% endif %}{% endfor %}
+            </g>
+          </svg>
+          <div class="anel-centro">
+            <strong>{{ resumo.percentual }}%</strong>
+            <span>resolvido</span>
+          </div>
+        </div>
+      </div>
+
+      {% for s in setores %}
+      <h2 class="rotulo-setor rotulo-{{ s.chave }}" style="left:calc(50% + {{ s.lx }}px);top:calc(var(--ny) + {{ s.ly }}px)">{{ s.titulo }} <span class="contagem">{{ s.n }}</span></h2>
+      {% for t in s.tarefas %}{% include "painel/_cartao.html" %}{% endfor %}
+      {% endfor %}
+
+      {% if not todas %}
+      <p class="vazio mesa-vazio" style="top:calc(var(--ny) + 150px)">Nenhuma tarefa por aqui. Adicione uma acima ou cadastre uma regra recorrente no admin.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<aside id="gaveta" class="gaveta" hidden role="dialog" aria-modal="false" aria-label="Detalhes da tarefa" tabindex="-1">
+  {% for t in todas %}
+  <section class="gaveta-item" data-key="t{{ t.pk }}" hidden>
+    <header class="gaveta-cab">
+      <div>
+        <h2 class="gaveta-titulo">{{ t.titulo }}</h2>
+        <p class="tarefa-meta">
+          <span class="selo selo-{{ t.status }}">{{ t.get_status_display }}</span>
+          {% if t.atraso %}<span class="selo selo-alerta">atrasada há {{ t.atraso }} dia{{ t.atraso|pluralize }}</span>{% endif %}
+          {% if t.playbook %}<span>{{ t.playbook.titulo }}</span>{% endif %}
+          {% if t.venceu %}<span class="selo selo-alerta">venceu</span>{% endif %}
+          <span title="Vencimento">Vence {{ t.prazo_texto }}</span>
+          {% if t.data_fim %}<span>período {{ t.data|date:"d/m" }} a {{ t.data_fim|date:"d/m" }}</span>
+          {% elif t.data != hoje %}<span>{{ t.data|date:"d/m" }}</span>{% endif %}
+          {% if t.local %}<span>Local: {{ t.local }}</span>{% endif %}
+        </p>
+      </div>
+      <button type="button" class="btn btn-fantasma btn-pequeno" data-fechar>Fechar</button>
+    </header>
+    <div class="gaveta-acoes">{% include "painel/_acoes.html" %}</div>
+    {% if todas|length > 1 %}
+    <form class="mesclar" method="post" action="{% url 'tarefa_mesclar' t.pk %}" data-hud>
+      {% csrf_token %}
+      <label for="mescla-{{ t.pk }}">Mesclar esta tarefa em</label>
+      <select id="mescla-{{ t.pk }}" name="alvo" required>
+        {% for o in todas %}{% if o.pk != t.pk %}<option value="{{ o.pk }}">{{ o.titulo }}</option>{% endif %}{% endfor %}
+      </select>
+      <button class="btn btn-fantasma btn-pequeno" type="submit">Mesclar</button>
+    </form>
+    {% endif %}
+    {% if t.fundidas_lista %}
+    <h3 class="subtitulo">Tarefas mescladas aqui</h3>
+    <ul class="lista-fundidas">
+      {% for f in t.fundidas_lista %}
+      <li>
+        <span>{{ f.titulo }}</span>
+        <form method="post" action="{% url 'tarefa_separar' f.pk %}" data-hud>{% csrf_token %}<button class="btn btn-fantasma btn-pequeno" type="submit">Separar</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% include "painel/_detalhe.html" %}
+  </section>
+  {% endfor %}
+</aside>

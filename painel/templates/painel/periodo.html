@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Período · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo periodo">
+  <h1>Agenda por período · {{ agenda.nome }}</h1>
+
+  <form class="periodo-filtro" method="get">
+    <label>De <input type="date" name="de" value="{{ de|date:'Y-m-d' }}" required></label>
+    <label>Até <input type="date" name="ate" value="{{ ate|date:'Y-m-d' }}" required></label>
+    <button class="btn btn-pequeno" type="submit">Ver</button>
+    <span class="periodo-atalhos">
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ anterior.0|date:'Y-m-d' }}&ate={{ anterior.1|date:'Y-m-d' }}">‹ Anterior</a>
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ atalhos.esta.0|date:'Y-m-d' }}&ate={{ atalhos.esta.1|date:'Y-m-d' }}">Esta semana</a>
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ atalhos.proxima.0|date:'Y-m-d' }}&ate={{ atalhos.proxima.1|date:'Y-m-d' }}">Próxima semana</a>
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ atalhos.sete.0|date:'Y-m-d' }}&ate={{ atalhos.sete.1|date:'Y-m-d' }}">Próximos 7 dias</a>
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ atalhos.mes.0|date:'Y-m-d' }}&ate={{ atalhos.mes.1|date:'Y-m-d' }}">Este mês</a>
+      <a class="btn btn-pequeno btn-fantasma" href="?de={{ seguinte.0|date:'Y-m-d' }}&ate={{ seguinte.1|date:'Y-m-d' }}">Seguinte ›</a>
+    </span>
+  </form>
+
+  {% if erro %}<p class="banner banner-erro" role="alert" style="position:static;transform:none">{{ erro }}</p>{% endif %}
+
+  {% if dados %}
+  <p class="periodo-resumo">
+    <strong>{{ dados.total }}</strong> tarefa{{ dados.total|pluralize }} entre {{ de|date:"d/m" }} e {{ ate|date:"d/m" }}
+    {% for c in dados.contagem %} · {{ c.rotulo }}: <strong>{{ c.n }}</strong>{% endfor %}
+    {% if dados.vencidas %} · <span class="selo selo-alerta">{{ dados.vencidas }} vencida{{ dados.vencidas|pluralize }}</span>{% endif %}
+  </p>
+
+  {% for d in dados.dias %}
+  <section class="periodo-dia{% if d.data == hoje %} hoje{% endif %}">
+    <h2 class="subtitulo"><a href="{% url 'dia' agenda.slug %}?data={{ d.data|date:'Y-m-d' }}">{{ d.data|date:"l, d/m" }}</a>
+      {% if d.data == hoje %}<span class="selo selo-amarelo">hoje</span>{% endif %}
+      <span class="contagem">{{ d.tarefas|length }}</span></h2>
+    {% if d.tarefas %}
+    <ul class="periodo-lista">
+      {% for t in d.tarefas %}
+      <li>
+        <span class="periodo-hora">{% if t.data == d.data and t.hora and not t.data_fim %}{{ t.hora|time:"H:i" }}{% else %}&nbsp;{% endif %}</span>
+        <span class="periodo-titulo">{{ t.titulo }}
+          {% if t.local %}<span class="vazio"> · {{ t.local }}</span>{% endif %}
+          {% if t.data_fim %}<span class="vazio"> · período {{ t.data|date:"d/m" }} a {{ t.data_fim|date:"d/m" }}</span>{% endif %}
+        </span>
+        <span class="selo selo-{{ t.status }}">{{ t.get_status_display }}</span>
+        <span class="periodo-prazo{% if t.venceu %} vencido{% endif %}">vence {{ t.prazo_texto }}{% if t.venceu %} · vencida{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="vazio">Nada neste dia.</p>{% endif %}
+  </section>
+  {% endfor %}
+  {% endif %}
+
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">Voltar ao painel</a> · <a href="{% url 'registro' agenda.slug %}">Registro de alterações</a></p>
+</main>
+{% endblock %}

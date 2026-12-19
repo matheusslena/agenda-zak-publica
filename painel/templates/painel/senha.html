@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Senha da agenda {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel">
+  <h1>{% if troca %}Trocar a senha{% else %}Defina a senha{% endif %} da agenda {{ agenda.nome }}</h1>
+  {% if not troca %}<p class="vazio">Esta agenda ainda não tem senha. Ela é pedida toda vez que a agenda for aberta e a agenda tranca sozinha depois de alguns minutos sem uso. Não há recuperação: guarde a senha.</p>{% endif %}
+  <form method="post" class="login-form">
+    {% csrf_token %}
+    {% if erro %}<p class="banner banner-erro" role="alert">{{ erro }}</p>{% endif %}
+    {% if troca %}
+    <label for="atual">Senha atual</label>
+    <input id="atual" name="atual" type="password" autocomplete="off" required>
+    {% endif %}
+    <label for="nova">Nova senha (mínimo 8 caracteres)</label>
+    <input id="nova" name="nova" type="password" autocomplete="new-password" minlength="8" required{% if not troca %} autofocus{% endif %}>
+    <label for="repete">Repita a nova senha</label>
+    <input id="repete" name="repete" type="password" autocomplete="new-password" minlength="8" required>
+    <button class="btn btn-principal" type="submit">Salvar senha</button>
+  </form>
+  <p class="login-rodape"><a href="{% if troca %}{% url 'agenda_ajustes' agenda.slug %}{% else %}{% url 'raiz' %}{% endif %}">Voltar</a></p>
+</main>
+{% endblock %}

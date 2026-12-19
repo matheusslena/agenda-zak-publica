@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Registro · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo registro">
+  <h1>Registro de alterações · {{ agenda.nome }}</h1>
+  <p class="vazio">Quem criou, editou, mexeu no checklist, mudou o status ou excluiu cada tarefa, e quando. Cifrado com a chave desta agenda.
+    {% if tarefa_id %}Mostrando só a tarefa nº {{ tarefa_id }}. <a href="{% url 'registro' agenda.slug %}">Ver tudo</a>.{% endif %}</p>
+
+  {% if itens %}
+  <ul class="registro-lista">
+    {% for r in itens %}
+    <li class="acao-{{ r.acao }}">
+      <span class="registro-quando">{{ r.quando|date:"d/m/Y H:i" }}</span>
+      <span class="registro-quem">{{ r.ator }}</span>
+      <span class="registro-o-que"><strong>{{ r.get_acao_display }}</strong> “{{ r.titulo }}”
+        {% for m in r.detalhes %}
+        <span class="registro-mudanca">{{ m.campo }}{% if m.de or m.para %}: {% if m.de %}<s>{{ m.de }}</s>{% endif %}{% if m.de and m.para %} → {% endif %}{% if m.para %}{{ m.para }}{% endif %}{% endif %}</span>
+        {% endfor %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="vazio">Nada registrado ainda. As próximas alterações aparecem aqui.</p>{% endif %}
+
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">Voltar ao painel</a> · <a href="{% url 'periodo' agenda.slug %}">Agenda por período</a></p>
+</main>
+{% endblock %}

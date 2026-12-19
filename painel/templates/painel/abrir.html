@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Abrir {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel">
+  <h1>Agenda {{ agenda.nome }}</h1>
+  <p class="vazio">Esta agenda está trancada. Digite a senha dela para abrir.</p>
+  <form method="post" class="login-form">
+    {% csrf_token %}
+    {% if erro %}<p class="banner banner-erro" role="alert">{{ erro }}</p>{% endif %}
+    <label for="senha">Senha da agenda</label>
+    <input id="senha" name="senha" type="password" autocomplete="off" required autofocus>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-principal" type="submit">Abrir</button>
+  </form>
+  <p class="login-rodape"><a href="{% url 'raiz' %}">Voltar</a></p>
+</main>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Procedimentos · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo">
+  <h1>Procedimentos e rotinas · {{ agenda.nome }}</h1>
+  <p class="vazio">Tudo aqui é cifrado com a chave desta agenda e só aparece com ela aberta.</p>
+
+  <h2 class="subtitulo">Procedimentos <a class="btn btn-pequeno" href="{% url 'procedimento_novo' agenda.slug %}">Novo</a></h2>
+  <ul class="lista-gestao">
+    {% for p in procedimentos %}
+    <li>
+      <span><strong>{{ p.titulo }}</strong>{% if p.resumo %}<br><span class="vazio">{{ p.resumo }}</span>{% endif %}</span>
+      <span class="acoes-linha">
+        <a class="btn btn-pequeno btn-fantasma" href="{% url 'procedimento_editar' agenda.slug p.pk %}">Editar</a>
+        <form method="post" action="{% url 'procedimento_excluir' agenda.slug p.pk %}" onsubmit="return confirm('Excluir este procedimento? As tarefas já criadas continuam com seus passos.')">{% csrf_token %}<button class="btn btn-pequeno btn-fantasma" type="submit">Excluir</button></form>
+      </span>
+    </li>
+    {% empty %}<li class="vazio">Nenhum procedimento ainda.</li>{% endfor %}
+  </ul>
+
+  <h2 class="subtitulo">Rotinas (tarefas recorrentes) <a class="btn btn-pequeno" href="{% url 'rotina_nova' agenda.slug %}">Nova</a></h2>
+  <ul class="lista-gestao">
+    {% for r in rotinas %}
+    <li>
+      <span><strong>{{ r.titulo }}</strong>{% if not r.ativa %} <span class="vazio">(pausada)</span>{% endif %}<br>
+        <span class="vazio">{{ r.rrule }}{% if r.hora %} · {{ r.hora|time:"H:i" }}{% endif %}{% if r.fim %} · até {{ r.fim|date:"d/m/Y" }}{% endif %}{% if r.playbook %} · {{ r.playbook.titulo }}{% endif %}</span></span>
+      <span class="acoes-linha">
+        <a class="btn btn-pequeno btn-fantasma" href="{% url 'rotina_editar' agenda.slug r.pk %}">Editar</a>
+        <form method="post" action="{% url 'rotina_excluir' agenda.slug r.pk %}" onsubmit="return confirm('Excluir esta rotina? As tarefas já geradas continuam.')">{% csrf_token %}<button class="btn btn-pequeno btn-fantasma" type="submit">Excluir</button></form>
+      </span>
+    </li>
+    {% empty %}<li class="vazio">Nenhuma rotina ainda.</li>{% endfor %}
+  </ul>
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">Voltar ao painel</a></p>
+</main>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}E-mails · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo realizadas">
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">← Voltar ao painel</a> · <a href="{% url 'agenda_ajustes' agenda.slug %}">Ajustes de e-mail</a></p>
+  <h1>Tarefas vindas de e-mail · {{ agenda.nome }}</h1>
+  {% for m in messages %}<p class="banner banner-estatico {% if m.tags == 'error' %}banner-erro{% else %}banner-aviso{% endif %}" role="status">{{ m }}</p>{% endfor %}
+  <p class="vazio">O Zak leu estes pedidos nos seus e-mails, mas não criou sozinho: o remetente não está na sua lista de confiança ou o e-mail não passou na checagem de autenticidade. Nada vira tarefa sem o seu OK.</p>
+
+  {% for s in pendentes %}
+  <section class="real-item sugestao">
+    <div class="real-hora">{{ s.data|date:"d/m" }}{% if s.hora %}<br>{{ s.hora|time:"H:i" }}{% endif %}</div>
+    <div class="real-corpo">
+      <strong>{{ s.titulo }}</strong>
+      <span class="real-meta">de {{ s.remetente }} · “{{ s.assunto }}” · <em>{{ s.motivo }}</em></span>
+      {% if s.descricao %}<span class="real-meta">{{ s.descricao|truncatechars:240 }}</span>{% endif %}
+      {% if s.itens %}<span class="real-itens">{% for i in s.itens %}<span>{{ i }}</span>{% endfor %}</span>{% endif %}
+    </div>
+    <form method="post" action="{% url 'sugestao_decidir' agenda.slug s.pk %}" class="real-acoes">{% csrf_token %}
+      <button class="btn btn-pequeno btn-principal" name="decisao" value="sim" type="submit">Criar tarefa</button>
+      <button class="btn btn-pequeno btn-fantasma" name="decisao" value="nao" type="submit">Descartar</button>
+    </form>
+  </section>
+  {% empty %}<p class="vazio">Nenhuma sugestão pendente.</p>{% endfor %}
+
+  {% if recentes %}
+  <h2 class="subtitulo">Tratadas recentemente</h2>
+  <ul class="real-lista">
+    {% for s in recentes %}<li class="real-item"><div class="real-hora">{{ s.get_estado_display }}</div><div class="real-corpo"><strong>{{ s.titulo }}</strong><span class="real-meta">de {{ s.remetente }}</span></div></li>{% endfor %}
+  </ul>
+  {% endif %}
+</main>
+{% endblock %}

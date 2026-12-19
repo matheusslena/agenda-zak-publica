@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Realizadas · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo realizadas">
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">← Voltar ao painel</a></p>
+  <h1>Realizadas · {{ agenda.nome }}</h1>
+  {% for m in messages %}<p class="banner banner-estatico {% if m.tags == 'error' %}banner-erro{% else %}banner-aviso{% endif %}" role="status">{{ m }}</p>{% endfor %}
+
+  <form class="periodo-filtro" method="get">
+    <label>De <input type="date" name="de" value="{{ de|date:'Y-m-d' }}" required></label>
+    <label>Até <input type="date" name="ate" value="{{ ate|date:'Y-m-d' }}" required></label>
+    <label>Buscar <input type="search" name="q" value="{{ q }}" maxlength="80" placeholder="título, local, item…"></label>
+    <button class="btn btn-pequeno" type="submit">Ver</button>
+  </form>
+
+  {% if erro %}<p class="banner banner-erro banner-estatico" role="alert">{{ erro }}</p>{% endif %}
+
+  {% if dados %}
+    <p class="periodo-resumo"><strong>{{ dados.total }}</strong> tarefa{{ dados.total|pluralize }} concluída{{ dados.total|pluralize }} entre {{ de|date:"d/m/Y" }} e {{ ate|date:"d/m/Y" }}</p>
+    {% for g in dados.grupos %}
+    <section class="real-dia">
+      <h2 class="subtitulo">{{ g.dia|date:"l, j \d\e F" }} <span class="vazio">· {{ g.tarefas|length }}</span></h2>
+      <ul class="real-lista">
+        {% for t in g.tarefas %}
+        <li class="real-item">
+          <div class="real-hora">{{ t.concluida_local|time:"H:i" }}</div>
+          <div class="real-corpo">
+            <strong>{{ t.titulo }}</strong>
+            <span class="real-meta">
+              {% if t.data_fim %}período {{ t.data|date:"d/m" }}–{{ t.data_fim|date:"d/m" }}{% else %}para {{ t.data|date:"d/m/Y" }}{% endif %}{% if t.hora %} às {{ t.hora|time:"H:i" }}{% endif %}
+              {% if t.local %} · {{ t.local }}{% endif %}
+              {% if t.itens %} · {{ t.resumo_itens }} itens{% endif %}
+              {% if t.playbook %} · {{ t.playbook.titulo }}{% endif %}
+              {% if t.concluida_por %} · por {{ t.concluida_por }}{% endif %}
+            </span>
+            {% if t.itens %}<span class="real-itens">{% for i in t.itens %}<span class="{% if i.feito %}feito{% endif %}">{{ i.texto }}</span>{% endfor %}</span>{% endif %}
+          </div>
+          <form method="post" action="{% url 'tarefa_reabrir' t.pk %}" class="real-acoes">{% csrf_token %}
+            <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+            <button class="btn btn-pequeno btn-fantasma" type="submit" title="Devolve ao painel como “a fazer”">Reabrir</button>
+            <a class="btn btn-pequeno btn-fantasma" href="{% url 'registro' agenda.slug %}?tarefa={{ t.pk }}">Histórico</a>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% empty %}
+    <p class="vazio">Nenhuma tarefa concluída neste período{% if q %} com “{{ q }}”{% endif %}.</p>
+    {% endfor %}
+    <p class="login-rodape"><a href="?de={{ mais_antigas.0|date:'Y-m-d' }}&ate={{ ate|date:'Y-m-d' }}{% if q %}&q={{ q|urlencode }}{% endif %}">Mostrar mais 90 dias para trás</a></p>
+  {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% if t.status == "a_fazer" %}
+  <form method="post" action="{% url 'tarefa_status' t.pk %}" data-hud>{% csrf_token %}<input type="hidden" name="status" value="em_andamento"><button class="btn btn-pequeno" type="submit">Iniciar</button></form>
+  <form method="post" action="{% url 'tarefa_status' t.pk %}" data-hud>{% csrf_token %}<input type="hidden" name="status" value="resolvida"><button class="btn btn-pequeno btn-principal" type="submit">Concluir</button></form>
+{% elif t.status == "em_andamento" %}
+  <form method="post" action="{% url 'tarefa_status' t.pk %}" data-hud>{% csrf_token %}<input type="hidden" name="status" value="resolvida"><button class="btn btn-pequeno btn-principal" type="submit">Concluir</button></form>
+{% else %}
+  <form method="post" action="{% url 'tarefa_status' t.pk %}" data-hud>{% csrf_token %}<input type="hidden" name="status" value="a_fazer"><button class="btn btn-pequeno btn-fantasma" type="submit">Reabrir</button></form>
+{% endif %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes largo">
+  <h1>{{ titulo }}</h1>
+  <form method="post" class="login-form">
+    {% csrf_token %}
+    {% for campo in form %}
+    {% if campo.errors %}<p class="banner banner-erro" role="alert">{{ campo.label }}: {{ campo.errors.0 }}</p>{% endif %}
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+    {{ campo }}
+    {% if campo.help_text %}<span class="vazio">{{ campo.help_text }}</span>{% endif %}
+    {% endfor %}
+    <button class="btn btn-principal" type="submit">Salvar</button>
+  </form>
+  <p class="login-rodape"><a href="{% url 'procedimentos' agenda.slug %}">Cancelar</a></p>
+</main>
+{% endblock %}

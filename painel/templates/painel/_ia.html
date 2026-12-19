@@ -1,0 +1,53 @@
+<header class="ia-cab">
+  <div>
+    <h2 class="ia-titulo">Zak · {{ agenda.nome }}</h2>
+    <p class="ia-sub">Modo: {{ agenda.get_ia_modo_display }}{% if agenda.memoria_compartilhada %} · ponte ligada{% endif %}</p>
+  </div>
+  <div class="ia-cab-acoes">
+    <button type="button" class="btn btn-fantasma btn-pequeno" data-avisos-ativar hidden title="Deixa o Zak avisar no PC quando algo precisa de atenção">Ativar avisos</button>
+    {% if ia_ativa %}<form method="post" action="{% url 'ia_nova' agenda.slug %}" data-ia>{% csrf_token %}<button class="btn btn-fantasma btn-pequeno" type="submit" title="Começa do zero (a conversa antiga fica guardada, cifrada)">Nova conversa</button></form>{% endif %}
+    <button type="button" class="btn btn-fantasma btn-pequeno" data-ia-fechar>Fechar</button>
+  </div>
+</header>
+
+{% if not ia_ativa %}
+<div class="ia-aviso">
+  <p><strong>O Zak ainda não está ligado.</strong> Falta a chave da API da Anthropic (cobrada por uso, separada da assinatura do claude.ai).</p>
+  <ol>
+    <li>Crie a chave em <code>console.anthropic.com</code> e coloque um pouco de crédito.</li>
+    <li>Defina <code>HUD_ANTHROPIC_API_KEY</code> no ambiente do servidor e reinicie o app.</li>
+  </ol>
+  <p class="vazio">Enquanto isso, o resto da agenda funciona normalmente.</p>
+</div>
+{% else %}
+<ol class="ia-msgs" id="ia-msgs" aria-live="polite">
+  {% if not mensagens and not pendente %}
+  <li class="ia-vazio">Peça algo: “crie uma tarefa para ligar para o cliente amanhã”, “o que ficou pendente esta semana?”, “marque a vistoria como resolvida”.</li>
+  {% endif %}
+  {% for m in mensagens %}
+    {% if m.exibicao.texto %}<li class="ia-msg ia-{{ m.papel }}"><p>{{ m.exibicao.texto|linebreaksbr }}</p></li>{% endif %}
+    {% for a in m.exibicao.acoes %}<li class="ia-acao{% if not a.ok %} ia-acao-erro{% endif %}">{{ a.rotulo }}</li>{% endfor %}
+  {% endfor %}
+</ol>
+
+{% if erro %}<p class="banner banner-erro" role="alert">{{ erro }}</p>{% endif %}
+
+{% if pendente %}
+<section class="ia-aprova" aria-label="Aprovação pendente">
+  <p class="subtitulo">O Zak quer fazer {{ pendente.itens|length }} coisa{{ pendente.itens|length|pluralize }}:</p>
+  <ul>{% for i in pendente.itens %}<li>{{ i }}</li>{% endfor %}</ul>
+  <form method="post" action="{% url 'ia_decidir' agenda.slug %}" data-ia class="ia-botoes">
+    {% csrf_token %}
+    <button class="btn btn-principal" name="decisao" value="sim" type="submit">Aprovar</button>
+    <button class="btn btn-fantasma" name="decisao" value="nao" type="submit">Recusar</button>
+  </form>
+</section>
+{% else %}
+<form class="ia-form" method="post" action="{% url 'ia_enviar' agenda.slug %}" data-ia>
+  {% csrf_token %}
+  <label class="visualmente-oculto" for="ia-texto">Mensagem para o Zak</label>
+  <textarea id="ia-texto" name="texto" rows="2" maxlength="4000" required placeholder="Fale com o Zak: peça uma tarefa ou pergunte sobre o histórico…"></textarea>
+  <button class="btn btn-principal" type="submit">Enviar</button>
+</form>
+{% endif %}
+{% endif %}

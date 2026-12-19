@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<main class="login painel">
+  <h1>Entrar no painel</h1>
+  <form method="post" class="login-form">
+    {% csrf_token %}
+    {% if form.errors %}<p class="banner banner-erro" role="alert">Usuário ou senha incorretos.</p>{% endif %}
+    <label for="id_username">Usuário</label>
+    {{ form.username }}
+    <label for="id_password">Senha</label>
+    {{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn-principal" type="submit">Entrar</button>
+  </form>
+</main>
+{% endblock %}

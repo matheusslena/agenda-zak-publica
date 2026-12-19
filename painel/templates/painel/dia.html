@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{{ agenda.nome }} · Painel de hoje{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% if tem_conexao %} data-emails="1"{% endif %}{% endblock %}
+{% block conteudo %}
+<header class="topo">
+  <div>
+    <p class="saudacao">{{ saudacao }}, {{ nome }}.</p>
+    <h1>{% if dia == hoje %}Painel de hoje{% else %}Painel do dia{% endif %}</h1>
+    <p class="data">{{ dia|date:"l, j \d\e F \d\e Y" }}</p>
+    <nav class="dia-nav" aria-label="Navegar entre dias">
+      <a class="btn btn-fantasma btn-pequeno" href="?data={{ dia_anterior|date:'Y-m-d' }}" aria-label="Dia anterior">‹</a>
+      <input type="date" id="seletor-dia" value="{{ dia|date:'Y-m-d' }}" aria-label="Ir para a data">
+      <a class="btn btn-fantasma btn-pequeno" href="?data={{ dia_proximo|date:'Y-m-d' }}" aria-label="Próximo dia">›</a>
+      {% if dia != hoje %}<a class="btn btn-pequeno" href="{% url 'dia' agenda.slug %}">Hoje</a>{% endif %}
+      <a class="btn btn-fantasma btn-pequeno" href="{% url 'periodo' agenda.slug %}" title="Ver vários dias de uma vez">Período</a>
+      <a class="btn btn-fantasma btn-pequeno" href="{% url 'realizadas' agenda.slug %}" title="Histórico de tarefas concluídas">Realizadas</a>
+      {% if tem_conexao or n_sugestoes %}<a class="btn btn-fantasma btn-pequeno" href="{% url 'sugestoes' agenda.slug %}" title="Tarefas que o Zak entendeu de e-mails e esperam o seu OK">E-mails{% if n_sugestoes %} <b class="contagem">{{ n_sugestoes }}</b>{% endif %}</a>{% endif %}
+      <a class="btn btn-fantasma btn-pequeno" href="{% url 'registro' agenda.slug %}" title="Quem alterou ou excluiu o quê">Registro</a>
+    </nav>
+  </div>
+  <nav class="agendas" aria-label="Agendas">
+    {% for a in agendas %}
+    <a class="aba{% if a.pk == agenda.pk %} ativa{% endif %}" href="{% url 'dia' a.slug %}"{% if a.pk == agenda.pk %} aria-current="page"{% endif %}>
+      {{ a.nome }}
+      {% if a.pk not in abertas %}<svg class="cadeado" viewBox="0 0 16 16" aria-label="trancada" role="img"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none"/></svg>{% endif %}
+    </a>
+    {% endfor %}
+  </nav>
+  <div class="topo-lado">
+    <time id="relogio" class="relogio">{% now "H:i" %}</time>
+    <a class="btn btn-fantasma" href="{% url 'procedimentos' agenda.slug %}">Procedimentos</a>
+    <a class="btn btn-fantasma" href="{% url 'agenda_ajustes' agenda.slug %}">Ajustes</a>
+    <form method="post" action="{% url 'agenda_trancar' agenda.slug %}">{% csrf_token %}<button class="btn btn-fantasma" type="submit" title="Trancar esta agenda agora">Trancar</button></form>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-fantasma" type="submit">Sair</button></form>
+  </div>
+</header>
+
+{% for m in messages %}
+  <p class="banner {% if m.tags == 'error' %}banner-erro{% else %}banner-aviso{% endif %}" role="status">{{ m }}</p>
+{% endfor %}
+
+<main id="painel" data-dia="{{ dia|date:'Y-m-d' }}">
+  {% include "painel/_painel.html" %}
+</main>
+
+<button type="button" class="ia-fab" id="ia-abrir" data-ia-url="{% url 'ia_painel' agenda.slug %}" aria-controls="ia" aria-expanded="false" aria-label="Conversar com o Zak" title="Zak (tecle /)">
+  <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <path class="z-forma" d="M7 8.5h18L7 23.5h18" fill="none" stroke-width="3.2" stroke-linejoin="miter" stroke-linecap="square"/>
+    <circle class="z-no" cx="16" cy="16" r="2.1"/>
+    <circle class="z-ponta" cx="25" cy="8.5" r="1.5"/><circle class="z-ponta" cx="7" cy="23.5" r="1.5"/>
+  </svg>
+</button>
+<aside id="ia" class="ia" hidden role="dialog" aria-modal="false" aria-label="Zak, assistente de IA" tabindex="-1"
+       data-painel-url="{% url 'painel_fragmento' agenda.slug %}"></aside>
+<script src="{% static 'painel/ia.js' %}?v={{ versao_estatica }}" defer></script>
+<script src="{% static 'painel/avisos.js' %}?v={{ versao_estatica }}" defer></script>
+{% endblock %}

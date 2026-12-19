@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Ajustes · {{ agenda.nome }}{% endblock %}
+{% block bodyattrs %} data-agenda="{{ agenda.slug }}"{% endblock %}
+{% block conteudo %}
+<main class="login painel ajustes">
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">← Voltar ao painel</a></p>
+  <h1>Ajustes da agenda {{ agenda.nome }}</h1>
+  {% for m in messages %}<p class="banner {% if m.tags == 'error' %}banner-erro{% else %}banner-aviso{% endif %}" role="status">{{ m }}</p>{% endfor %}
+
+  <h2 class="subtitulo">Senha</h2>
+  <p class="vazio">Tranca sozinha depois de {{ trava_minutos }} minutos sem uso. A senha controla o acesso no app e não criptografa o banco.</p>
+  <a class="btn" href="{% url 'agenda_senha' agenda.slug %}">Trocar a senha</a>
+
+  <h2 class="subtitulo">Memória da IA</h2>
+  <form method="post" class="login-form">
+    {% csrf_token %}
+    <label class="marcar">
+      <input type="checkbox" name="memoria_compartilhada"{% if agenda.memoria_compartilhada %} checked{% endif %}>
+      <span>Permitir que a IA leia a agenda {{ agenda.nome }} enquanto eu estiver na agenda {{ outra.nome|default:"outra" }}</span>
+    </label>
+    <p class="vazio">Desligado (padrão): a IA só enxerga a agenda que está aberta. Ligado: ela também lê o histórico completo desta agenda, inclusive o que já passou, mas só enquanto esta agenda estiver aberta na sessão. O que a IA lê é enviado à API de IA.</p>
+    <fieldset class="modo-ia">
+      <legend class="subtitulo">Como o Zak age nesta agenda</legend>
+      <label class="marcar"><input type="radio" name="ia_modo" value="livre"{% if agenda.ia_modo == "livre" %} checked{% endif %}><span>Livre: cria e atualiza tarefas sozinha (fica registrado como “via IA”)</span></label>
+      <label class="marcar"><input type="radio" name="ia_modo" value="pedir"{% if agenda.ia_modo == "pedir" %} checked{% endif %}><span>Pedir antes: mostra cada ação e espera o seu sim</span></label>
+      <p class="vazio">Em qualquer modo, excluir, mesclar, separar e guardar notas sempre pedem a sua aprovação (e excluir não tem volta). Placas, IMEIs, CPF/CNPJ, e-mails, telefones e valores em R$ viram códigos antes de ir para a API.</p>
+    </fieldset>
+    <fieldset class="modo-ia">
+      <legend class="subtitulo">Avisos do Zak no PC</legend>
+      <label class="marcar"><input type="checkbox" name="avisos_ativos"{% if agenda.avisos_ativos %} checked{% endif %}><span>Avisar quando uma tarefa estiver parada, perto de vencer ou faltando só um detalhe</span></label>
+      <label>Tarefa parada: avisar depois de <input type="number" name="avisos_parada_dias" min="1" max="60" value="{{ agenda.avisos_parada_dias }}" class="campo-num"> dia(s) sem andamento</label>
+      <label>Prazo: avisar <input type="number" name="avisos_antecedencia_min" min="5" max="720" value="{{ agenda.avisos_antecedencia_min }}" class="campo-num"> minuto(s) antes do horário de vencimento</label>
+      <p class="vazio">Os avisos aparecem como notificação do sistema enquanto o app estiver aberto no navegador com esta agenda destrancada (a agenda é cifrada: fechada ou trancada, ninguém, nem o Zak, enxerga as tarefas). Rodam por regras, sem gastar a API. Fora das 7h–22h só saem avisos de prazo. Cada aviso aparece uma vez.</p>
+      <p class="avisos-estado"><span data-avisos-estado>Verificando…</span>
+        <button type="button" class="btn btn-pequeno" data-avisos-ativar>Ativar notificações neste navegador</button>
+        <button type="button" class="btn btn-pequeno btn-fantasma" data-avisos-teste>Enviar aviso de teste</button></p>
+    </fieldset>
+    <button class="btn btn-principal" type="submit">Salvar</button>
+  </form>
+  <h2 class="subtitulo">O que o Zak sabe sobre {{ agenda.nome }}</h2>
+  <p class="vazio">Não é treino do modelo: é texto que vai junto de cada conversa, só desta agenda (cifrado como o resto). Placas, CPF, e-mails etc. continuam mascarados antes de ir para a API.</p>
+  <form method="post" action="{% url 'zak_ensino' agenda.slug %}" class="login-form">
+    {% csrf_token %}<input type="hidden" name="acao" value="instrucoes">
+    <label for="zak-instrucoes">Instruções fixas</label>
+    <textarea id="zak-instrucoes" name="instrucoes" rows="5" maxlength="{{ max_instrucoes }}" placeholder="Ex.: responda curto. Sexta é dia de fazer o relatório. Fornecedores só atendem de manhã.">{{ instrucoes }}</textarea>
+    <button class="btn btn-principal" type="submit">Salvar instruções</button>
+  </form>
+  <h3 class="subtitulo">Notas ({{ notas|length }})</h3>
+  <ul class="lista-notas">
+    {% for n in notas %}
+    <li><span>{{ n.texto }}{% if n.origem == "zak" %} <small class="vazio">(o Zak propôs, você aprovou)</small>{% endif %}</span>
+      <form method="post" action="{% url 'zak_ensino' agenda.slug %}">{% csrf_token %}<input type="hidden" name="acao" value="nota_apagar"><input type="hidden" name="id" value="{{ n.pk }}"><button class="btn btn-fantasma btn-pequeno" type="submit">Apagar</button></form></li>
+    {% empty %}<li class="vazio">Nenhuma nota ainda. Diga ao Zak “lembre que…” e aprove, ou adicione abaixo.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'zak_ensino' agenda.slug %}" class="login-form">
+    {% csrf_token %}<input type="hidden" name="acao" value="nota_nova">
+    <label for="zak-nota">Nova nota</label>
+    <input id="zak-nota" name="nota" type="text" maxlength="{{ max_nota }}" required placeholder="Uma frase curta e verdadeira">
+    <button class="btn" type="submit">Adicionar nota</button>
+  </form>
+  <h2 class="subtitulo">E-mail e Drive do Zak (somente leitura)</h2>
+  <p class="vazio">O Zak lê e busca nos seus e-mails{% if agenda.slug == "pessoal" %} e no Google Drive{% endif %}, mas <strong>nunca envia, apaga ou altera</strong> nada lá. O que ele lê é enviado, mascarado, à API de IA. Os tokens ficam cifrados com a senha desta agenda: trancada, nada é lido.</p>
+  {% for pv in provedores %}
+  <div class="conexao">
+    <strong>{{ pv.nome }}</strong>
+    {% if pv.conexao %}
+      <span class="selo selo-ok">conectado: {{ pv.conexao.conta|default:"conta" }}</span>
+      <form method="post" action="{% url 'conexao_ajustar' agenda.slug pv.id %}" class="conexao-linha">{% csrf_token %}
+        <label class="marcar"><input type="checkbox" name="auto_criar"{% if pv.conexao.auto_criar %} checked{% endif %}><span>Remetentes da minha lista criam tarefas sozinhos (os outros viram sugestão)</span></label>
+        <button class="btn btn-pequeno btn-fantasma" type="submit">Salvar</button>
+      </form>
+      <div class="conexao-linha">
+        <form method="post" action="{% url 'emails_sincronizar' agenda.slug %}">{% csrf_token %}<input type="hidden" name="forcar" value="1"><button class="btn btn-pequeno" type="submit">Verificar e-mails agora</button></form>
+        <form method="post" action="{% url 'conexao_remover' agenda.slug pv.id %}">{% csrf_token %}<button class="btn btn-pequeno btn-fantasma" type="submit">Desconectar</button></form>
+      </div>
+    {% elif pv.configurado %}
+      <form method="post" action="{% url 'conexao_iniciar' agenda.slug pv.id %}" class="conexao-linha">{% csrf_token %}<button class="btn btn-pequeno" type="submit">Conectar {{ pv.nome }}</button></form>
+    {% else %}
+      <p class="vazio">Ainda não configurado: faltam as chaves do app no <code>hud.env</code> (passo a passo no README, seção “E-mail e Drive”).</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <h3 class="subtitulo">Remetentes de confiança ({{ remetentes|length }})</h3>
+  <p class="vazio">Só e-mails desses remetentes <em>e</em> autenticados pelo servidor de origem (DMARC, ou DKIM + SPF) viram tarefa sem pedir. Qualquer outro pedido vai para <a href="{% url 'sugestoes' agenda.slug %}">Sugestões{% if n_sugestoes %} ({{ n_sugestoes }}){% endif %}</a>, esperando o seu OK. Aceita endereço (<code>ana@empresa.com</code>) ou domínio (<code>@empresa.com</code>).</p>
+  <ul class="lista-notas">
+    {% for r in remetentes %}
+    <li><span>{{ r.padrao }}</span><form method="post" action="{% url 'remetente_remover' agenda.slug r.pk %}">{% csrf_token %}<button class="btn btn-fantasma btn-pequeno" type="submit">Remover</button></form></li>
+    {% empty %}<li class="vazio">Ninguém na lista: tudo vira sugestão.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'remetente_adicionar' agenda.slug %}" class="login-form">{% csrf_token %}
+    <label for="rem-novo">Novo remetente</label>
+    <input id="rem-novo" name="padrao" type="text" maxlength="200" required placeholder="chefe@empresa.com ou @empresa.com">
+    <button class="btn" type="submit">Adicionar à lista</button>
+  </form>
+  <p class="login-rodape"><a href="{% url 'dia' agenda.slug %}">Voltar ao painel</a></p>
+</main>
+<script src="{% static 'painel/avisos.js' %}?v={{ versao_estatica }}" defer></script>
+{% endblock %}
